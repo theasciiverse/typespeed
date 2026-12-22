@@ -120,6 +120,10 @@ extern struct opt opt;
 
 static int	 ds = -1;
 static int	 ss = -1;
+#ifdef WIN32
+/* Asciiverse: Windows' headers declare stat() as a function */
+#define stat netstat
+#endif
 static int	 stat = IN_PREP;
 
 #ifdef WIN32
@@ -314,7 +318,7 @@ initnetwork(char *serv, int graph)
 		if ((ss = socket(PF_INET, SOCK_STREAM, IPPROTO_TCP)) == -1)
 			xerr(1, "initnetwork: socket");
 
-		setsockopt(ss, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+		setsockopt(ss, SOL_SOCKET, SO_REUSEADDR, (char *)&one, sizeof(one));
 		if (bind(ss, (struct sockaddr *)&addr,
 		    sizeof(struct sockaddr)) == -1)
 			xerr(1, "initnetwork: bind");
@@ -324,7 +328,7 @@ initnetwork(char *serv, int graph)
 
 		if (graph &&
 #ifdef WIN32
-		    ioctlsocket(ss, FIONBIO, &one)
+		    ioctlsocket(ss, FIONBIO, (u_long *)&one)
 #else
 		    ioctl(ss, FIONBIO, &one)
 #endif /* WIN32 */
@@ -715,7 +719,7 @@ setnoblock()
 
 	if (
 #ifdef WIN32
-	ioctlsocket(ds, FIONBIO, &one)
+	ioctlsocket(ds, FIONBIO, (u_long *)&one)
 #else
 	ioctl(ds, FIONBIO, &one)
 #endif /* WIN32 */

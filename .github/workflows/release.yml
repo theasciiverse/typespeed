@@ -76,11 +76,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: x86_64-apple-darwin, arch: x86_64 }
-          - { target: aarch64-apple-darwin, arch: arm64 }
-    # Intel runner for both: the arm64 ones were often not available,
-    # and -arch builds either architecture there
-    runs-on: macos-15-intel
+          - { target: x86_64-apple-darwin, arch: x86_64, runner: macos-15-intel }
+          - { target: aarch64-apple-darwin, arch: arm64, runner: macos-15 }
+    # each on its own architecture: configure runs the programs it compiles,
+    # and its 2007 config.sub cannot name arm64 for a cross build
+    runs-on: ${{ matrix.runner }}
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
