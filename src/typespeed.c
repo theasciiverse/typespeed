@@ -296,7 +296,7 @@ defrule(void)
 	xstrncpy(rules.name, _("default"), sizeof(rules.name) - 1);
 }
 
-#ifdef WIN32
+#if defined(WIN32) && !defined(__MINGW32__)	/* Asciiverse: MinGW has sleep() */
 void
 sleep(clock_t wait)
 {
@@ -322,11 +322,18 @@ openuserscore(void)
 	int fd;
 
 	if ((envhome = getenv("HOME")) == NULL)
+#ifdef WIN32	/* Asciiverse: Windows keeps it in %APPDATA% */
+		if ((envhome = getenv("APPDATA")) == NULL)
+#endif
 		xerrx(1, "main: cannot open %s and HOME is not set", HIGHFILE);
 	if (xsnprintf(dir, sizeof(dir), "%s/.typespeed", envhome) ||
 	    xsnprintf(file, sizeof(file), "%s/score", dir))
 		xerrx(1, "main: HOME is too long");
+#ifdef WIN32
+	if (mkdir(dir) == -1 && errno != EEXIST)
+#else
 	if (mkdir(dir, 0755) == -1 && errno != EEXIST)
+#endif
 		xerr(1, "main: mkdir: %s", dir);
 	if ((fd = open(file, O_RDWR | O_CREAT, 0644)) == -1)
 		xerr(1, "main: open: %s", file);

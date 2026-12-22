@@ -27,6 +27,10 @@
 	#include "config.h"
 #endif /* HAVE_CONFIG_H */
 
+#ifdef WIN32	/* Asciiverse: GetModuleFileNameA */
+	#include <windows.h>
+#endif /* WIN32 */
+
 #ifdef HAVE_SYS_FILE_H
 	#include <sys/file.h>
 #endif /* HAVE_SYS_FILE_H */
@@ -1147,8 +1151,31 @@ readconfig(void)
 		(void)xsnprintf(ruledir, sizeof(ruledir), "%s", envdir);
 	if ((envdir = getenv("TYPESPEED_WORDDIR")) != NULL)
 		(void)xsnprintf(worddir, sizeof(worddir), "%s", envdir);
+#ifdef WIN32
+	/*
+	 * Asciiverse: Windows has no start script to name them, so without
+	 * the variables the folders are the ones beside typespeed.exe.
+	 */
+	else {
+		char exe[MAXPATHLEN], *slash;
+		DWORD n = GetModuleFileNameA(NULL, exe, sizeof(exe));
+
+		if (n > 0 && n < sizeof(exe) &&
+		    (slash = strrchr(exe, '\\')) != NULL) {
+			*slash = '\0';
+			if (getenv("TYPESPEED_RULEDIR") == NULL)
+				(void)xsnprintf(ruledir, sizeof(ruledir),
+				    "%s/rules", exe);
+			(void)xsnprintf(worddir, sizeof(worddir), "%s/words",
+			    exe);
+		}
+	}
+#endif /* WIN32 */
 
 	if ((envhome = getenv("HOME")) == NULL)
+#ifdef WIN32	/* Asciiverse: Windows keeps it in %APPDATA% */
+		if ((envhome = getenv("APPDATA")) == NULL)
+#endif
 		return;
 
 	if (xsnprintf(userconf, sizeof(userconf), "%s/.typespeed/config",

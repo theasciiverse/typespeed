@@ -29,6 +29,16 @@ author). Tagged `debian/0.6.5-12`.
   install finds its word lists and rules.
 - **musl.** typespeed.h includes <time.h> for clock_t, and typespeed.c
   declares xsnprintf like the other files do.
+- **Windows (since v0.6.5-av.2, x64 and ARM64).** Upstream's own WIN32
+  code does most of it (Winsock for network play, no file locking);
+  three changes make it build and run with MinGW: upstream's busy-wait
+  `sleep()` is left to MSVC, since MinGW has its own (`typespeed.c`);
+  the score folder is made with Windows' one-argument `mkdir()`, in
+  `%APPDATA%\.typespeed` when `HOME` is not set, and the user config is
+  looked for there too (`typespeed.c`, `file.c`); and without
+  TYPESPEED_WORDDIR and TYPESPEED_RULEDIR the word lists and rules are
+  the `words\` and `rules\` folders beside `typespeed.exe`, since
+  Windows has no start script to name them (`file.c`).
 - **How to play it, at the top of README.** A short note on installing and
   starting it with av, or from a release archive; the original text follows
   unchanged.
@@ -42,8 +52,13 @@ author). Tagged `debian/0.6.5-12`.
 - `asciiverse/nfpm.yaml`: .deb, .rpm, .apk and Arch packages; no setgid.
 - `asciiverse/record-preview.py`: records the catalog preview with a
   typist that reads the screen through pyte.
-- `.github/workflows/release.yml`: builds all of it on a tag.
+- `asciiverse/win-pdcurses.sh`: PDCurses 3.9 (public domain), pinned,
+  for the Windows build, which links it statically: MSYS2 with clang
+  (UCRT64 for x64, CLANGARM64 for ARM64); the Windows archive holds
+  `typespeed.exe` with `words\` and `rules\` beside it.
+- `.github/workflows/release.yml`: builds all of it on a tag; both macOS
+  architectures on the Intel runner with `-arch`.
 
-## Not built
+## Not tested
 
-- Windows. Network play is in the game but untested here.
+- Network play, on any platform.

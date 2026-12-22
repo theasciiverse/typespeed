@@ -9,6 +9,21 @@
 # the system packages; av's start script points TYPESPEED_WORDDIR and
 # TYPESPEED_RULEDIR at the folders next to it instead.
 set -eu
+if [ -n "${MSYSTEM:-}" ]; then
+  # Windows (MSYS2): upstream's own WIN32 code (Winsock for network play),
+  # against PDCurses in the console (asciiverse/win-pdcurses.sh), static;
+  # only the game (src/), not the test programs, which want <err.h>
+  sh asciiverse/win-pdcurses.sh
+  pdc=$(cygpath -m "$PWD/build/pdcurses")
+  # named, since the old config.guess here does not know MSYS2 on ARM64
+  ./configure --build="$(uname -m)-w64-mingw32" --disable-nls CC="${CC:-cc}" CFLAGS="-O2 -std=gnu11" \
+    CPPFLAGS="-I$pdc -DPDC_WIDE -DPDC_FORCE_UTF8" \
+    LIBS="$pdc/pdcurses.a -lws2_32" LDFLAGS=-static >/dev/null
+  make -C src clean >/dev/null 2>&1 || true
+  make -C src >/dev/null
+  strip src/typespeed.exe
+  exit 0
+fi
 if [ -f /etc/alpine-release ]; then
   apk add --no-cache build-base ncurses-dev ncurses-static automake >/dev/null
   # the shipped config.guess and config.sub (2007) predate arm64; use
